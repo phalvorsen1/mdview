@@ -18,6 +18,7 @@ struct DocumentView: View {
     @State private var folderQuery = ""
     @State private var trustedHost = ""
     @State private var isSearchPresented = false
+    @State private var hostWindow: NSWindow?
 
     init(document: MarkdownDocument, fileURL: URL?) {
         self.document = document; self.fileURL = fileURL
@@ -52,7 +53,9 @@ struct DocumentView: View {
         }
         .inspector(isPresented: $showInspector) { inspector.frame(minWidth: 270, idealWidth: 320) }
         .navigationTitle(model.fileURL?.lastPathComponent ?? "Markdown")
-        .background(WindowConfigurator(title: model.fileURL?.lastPathComponent ?? "Markdown", autosaveName: UIStateKeys.documentWindowFrame))
+        .background(WindowConfigurator(title: model.fileURL?.lastPathComponent ?? "Markdown", autosaveName: UIStateKeys.documentWindowFrame) { window in
+            hostWindow = window
+        })
         .toolbar { toolbar }
         .searchable(text: $model.searchText, isPresented: $isSearchPresented, placement: .toolbar, prompt: "Find in document")
         .onSubmit(of: .search) { model.findNext() }
@@ -380,6 +383,7 @@ struct DocumentView: View {
             model.reloadPreferences()
             return
         }
+        guard hostWindow?.isKeyWindow == true else { return }
         guard let command = notification.object as? DocumentMenuCommand else { return }
         switch command {
         case .focusSearch:
@@ -401,8 +405,16 @@ struct DocumentView: View {
         case .copyFilePath: model.copyPath()
         case .copyFileName: model.copyFileName()
         case .showFileInfo: showInspector = true
-        case .closeCurrentTab: model.closeCurrentTab()
+        case .closeCurrentTab: closeCurrentFileOrWindow()
         case .closeOtherTabs: model.closeOtherTabs()
+        }
+    }
+
+    private func closeCurrentFileOrWindow() {
+        if model.openFiles.count > 1 {
+            model.closeCurrentTab()
+        } else {
+            hostWindow?.performClose(nil)
         }
     }
 
@@ -656,6 +668,7 @@ private struct MarkdownText: View {
 struct WindowConfigurator: NSViewRepresentable {
     let title: String
     let autosaveName: String
+    var onWindowUpdate: (NSWindow) -> Void = { _ in }
 
     func makeNSView(context: Context) -> NSView { NSView(frame: .zero) }
 
@@ -665,6 +678,7 @@ struct WindowConfigurator: NSViewRepresentable {
             window.title = title
             window.representedURL = nil
             _ = window.setFrameAutosaveName(NSWindow.FrameAutosaveName(autosaveName))
+            onWindowUpdate(window)
         }
     }
 }

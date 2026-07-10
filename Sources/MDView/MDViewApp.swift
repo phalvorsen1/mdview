@@ -32,6 +32,10 @@ struct MDViewApp: App {
         .commands {
             SidebarCommands()
             ToolbarCommands()
+            CommandGroup(after: .newItem) {
+                Button("Close") { post(.closeCurrentTab) }
+                    .keyboardShortcut("w", modifiers: [.command])
+            }
             CommandGroup(replacing: .printItem) {
                 Button("Print…") { post(.printDocument) }
                     .keyboardShortcut("p")
@@ -64,8 +68,7 @@ struct MDViewApp: App {
                 Button("Show File Info") { post(.showFileInfo) }
                     .keyboardShortcut("i", modifiers: [.command, .option])
                 Divider()
-                Button("Close Tab") { post(.closeCurrentTab) }
-                    .keyboardShortcut("w", modifiers: [.command])
+                Button("Close Current Tab") { post(.closeCurrentTab) }
                 Button("Close Other Tabs") { post(.closeOtherTabs) }
                     .keyboardShortcut("w", modifiers: [.command, .option])
             }
