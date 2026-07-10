@@ -1,0 +1,124 @@
+name: MDView
+options:
+  bundleIdPrefix: com.phalvorsen
+  deploymentTarget:
+    macOS: "26.0"
+  xcodeVersion: "26.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_HARDENED_RUNTIME: YES
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    ARCHS: "$(ARCHS_STANDARD)"
+    CODE_SIGN_STYLE: Automatic
+  configs:
+    Debug:
+      ONLY_ACTIVE_ARCH: YES
+    Release:
+      ONLY_ACTIVE_ARCH: NO
+packages:
+  swift-markdown:
+    url: https://github.com/swiftlang/swift-markdown.git
+    from: 0.8.0
+targets:
+  MDViewCore:
+    type: framework
+    platform: macOS
+    sources:
+      - path: Sources/MDViewCore
+    resources:
+      - path: Sources/MDViewCore/Resources
+    dependencies:
+      - package: swift-markdown
+        product: Markdown
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.phalvorsen.mdview.core
+        GENERATE_INFOPLIST_FILE: YES
+        SKIP_INSTALL: YES
+        DEFINES_MODULE: YES
+  MDView:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/MDView
+    resources:
+      - path: Sources/MDView/Resources
+    dependencies:
+      - target: MDViewCore
+      - target: MDViewQuickLook
+        embed: true
+      - sdk: libsqlite3.tbd
+    entitlements:
+      path: Configuration/MDView.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.files.bookmarks.app-scope: true
+        com.apple.security.network.client: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.phalvorsen.mdview
+        PRODUCT_NAME: MDView
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+        INFOPLIST_FILE: Configuration/MDView-Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        PRODUCT_MODULE_NAME: MDView
+  MDViewQuickLook:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Sources/MDViewQuickLook
+    resources:
+      - path: Sources/MDViewQuickLook/Resources
+    dependencies:
+      - target: MDViewCore
+    entitlements:
+      path: Configuration/MDViewQuickLook.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.phalvorsen.mdview.quicklook
+        PRODUCT_NAME: MDViewQuickLook
+        INFOPLIST_FILE: Configuration/QuickLook-Info.plist
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+  MDViewTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests/MDViewTests
+    dependencies:
+      - target: MDViewCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.phalvorsen.mdview.tests
+        GENERATE_INFOPLIST_FILE: YES
+  MDViewUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - path: Tests/MDViewUITests
+    dependencies:
+      - target: MDView
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.phalvorsen.mdview.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  MDView:
+    build:
+      targets:
+        MDView: all
+        MDViewTests: [test]
+        MDViewUITests: [test]
+    test:
+      gatherCoverageData: true
+      targets:
+        - MDViewTests
+        - MDViewUITests
