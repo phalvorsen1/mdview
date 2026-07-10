@@ -8,5 +8,10 @@ Remote images and media are blocked by default. If a user explicitly trusts a ho
 
 Folder permissions are read-only security-scoped bookmarks stored on the device. Removing the app removes its stored settings and permissions.
 
-Privacy questions may be submitted through the MDView support page.
+MDView stores user preferences locally so the reading workspace can be restored
+between launches. These preferences may include the selected theme, text size,
+reading width, custom stylesheet, recent file paths, trusted folders or HTTPS
+hosts, sidebar selection, collapsed panel state, and window size. MDView does
+not upload these settings or use them for analytics.
 
+Privacy questions may be submitted through the MDView support page.
