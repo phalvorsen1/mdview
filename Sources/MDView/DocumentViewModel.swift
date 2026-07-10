@@ -39,7 +39,9 @@ final class DocumentViewModel: ObservableObject {
     @Published private(set) var isRendering = false
     @Published var errorMessage: String?
     @Published var searchText = ""
-    @Published var sidebarMode: SidebarMode = .outline
+    @Published var sidebarMode: SidebarMode {
+        didSet { UserDefaults.standard.set(sidebarMode.rawValue, forKey: sidebarModeKey) }
+    }
     @Published var folderFiles: [URL] = []
     @Published var folderSearchResults: [URL] = []
     @Published private(set) var openFiles: [OpenMarkdownFile] = []
@@ -71,6 +73,8 @@ final class DocumentViewModel: ObservableObject {
     private var watcher: FileWatcher?
     private let originalFileURL: URL?
     private let recentFilesKey = "recentMarkdownFiles"
+    private let sidebarModeKey = "sidebarMode"
+    private let trustedHostsKey = "trustedRemoteHosts"
 
     enum SidebarMode: String, CaseIterable, Identifiable {
         case outline, folder, search
@@ -86,6 +90,11 @@ final class DocumentViewModel: ObservableObject {
         self.theme = ThemeID(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "") ?? .system
         self.textScale = UserDefaults.standard.object(forKey: "textScale") as? Double ?? 1
         self.readingWidth = UserDefaults.standard.object(forKey: "readingWidth") as? Double ?? 760
+        self.sidebarMode = SidebarMode(rawValue: UserDefaults.standard.string(forKey: sidebarModeKey) ?? "") ?? .outline
+        let persistedHosts = Set(UserDefaults.standard.stringArray(forKey: trustedHostsKey) ?? [])
+        if !persistedHosts.isEmpty {
+            self.resourcePolicy = .trustedHosts(persistedHosts)
+        }
         restoreRecentFiles()
         if let fileURL {
             addOpenFile(fileURL)
@@ -292,9 +301,10 @@ final class DocumentViewModel: ObservableObject {
     }
 
     func trustRemoteHost(_ host: String) {
-        var hosts: Set<String> = []
+        var hosts = Set(UserDefaults.standard.stringArray(forKey: trustedHostsKey) ?? [])
         if case let .trustedHosts(current) = resourcePolicy { hosts = current }
         hosts.insert(host.lowercased()); resourcePolicy = .trustedHosts(hosts)
+        UserDefaults.standard.set(hosts.sorted(), forKey: trustedHostsKey)
     }
 
     func runAssistant(_ action: ReadingAction, selection: String? = nil) {

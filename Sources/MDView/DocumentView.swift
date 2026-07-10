@@ -2,11 +2,19 @@ import AppKit
 import SwiftUI
 import MDViewCore
 
+enum UIStateKeys {
+    static let documentInspectorVisible = "documentInspectorVisible"
+    static let documentSidebarVisible = "documentSidebarVisible"
+    static let documentWindowFrame = "MDViewDocumentWindow"
+    static let settingsWindowFrame = "MDViewSettingsWindow"
+}
+
 struct DocumentView: View {
     let document: MarkdownDocument
     let fileURL: URL?
     @StateObject private var model: DocumentViewModel
-    @State private var showInspector = false
+    @AppStorage(UIStateKeys.documentInspectorVisible) private var showInspector = false
+    @State private var columnVisibility: NavigationSplitViewVisibility
     @State private var folderQuery = ""
     @State private var trustedHost = ""
     @State private var isSearchPresented = false
@@ -14,10 +22,12 @@ struct DocumentView: View {
     init(document: MarkdownDocument, fileURL: URL?) {
         self.document = document; self.fileURL = fileURL
         _model = StateObject(wrappedValue: DocumentViewModel(source: document.source, fileURL: fileURL))
+        let sidebarVisible = UserDefaults.standard.object(forKey: UIStateKeys.documentSidebarVisible) as? Bool ?? true
+        _columnVisibility = State(initialValue: sidebarVisible ? .all : .detailOnly)
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             sidebar
                 .navigationSplitViewColumnWidth(min: 190, ideal: 250, max: 380)
         } detail: {
@@ -42,11 +52,14 @@ struct DocumentView: View {
         }
         .inspector(isPresented: $showInspector) { inspector.frame(minWidth: 270, idealWidth: 320) }
         .navigationTitle(model.fileURL?.lastPathComponent ?? "Markdown")
-        .background(WindowTitleUpdater(title: model.fileURL?.lastPathComponent ?? "Markdown"))
+        .background(WindowConfigurator(title: model.fileURL?.lastPathComponent ?? "Markdown", autosaveName: UIStateKeys.documentWindowFrame))
         .toolbar { toolbar }
         .searchable(text: $model.searchText, isPresented: $isSearchPresented, placement: .toolbar, prompt: "Find in document")
         .onSubmit(of: .search) { model.findNext() }
         .onChange(of: model.searchText) { _, _ in model.find() }
+        .onChange(of: columnVisibility) { _, value in
+            UserDefaults.standard.set(value.isSidebarVisible, forKey: UIStateKeys.documentSidebarVisible)
+        }
         .task(id: document.source) { model.update(source: document.source) }
         .task { model.restoreFolderAccess() }
         .onReceive(NotificationCenter.default.publisher(for: .readingSettingsChanged), perform: handleDocumentCommand)
@@ -640,15 +653,27 @@ private struct MarkdownText: View {
     }
 }
 
-private struct WindowTitleUpdater: NSViewRepresentable {
+struct WindowConfigurator: NSViewRepresentable {
     let title: String
+    let autosaveName: String
 
     func makeNSView(context: Context) -> NSView { NSView(frame: .zero) }
 
     func updateNSView(_ view: NSView, context: Context) {
         DispatchQueue.main.async {
-            view.window?.title = title
-            view.window?.representedURL = nil
+            guard let window = view.window else { return }
+            window.title = title
+            window.representedURL = nil
+            _ = window.setFrameAutosaveName(NSWindow.FrameAutosaveName(autosaveName))
+        }
+    }
+}
+
+private extension NavigationSplitViewVisibility {
+    var isSidebarVisible: Bool {
+        switch self {
+        case .detailOnly: false
+        default: true
         }
     }
 }

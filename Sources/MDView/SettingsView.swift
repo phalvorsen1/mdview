@@ -73,6 +73,7 @@ struct SettingsView: View {
         .padding(.horizontal, 28)
         .padding(.vertical, 24)
         .frame(width: 520, height: 390, alignment: .top)
+        .background(WindowConfigurator(title: "MDView Settings", autosaveName: UIStateKeys.settingsWindowFrame))
         .onAppear { stylesheetMessage = customCSS.isEmpty ? "No custom stylesheet" : "Custom stylesheet enabled" }
         .onChange(of: theme) { notifyReaders() }
         .onChange(of: textScale) { notifyReaders() }
