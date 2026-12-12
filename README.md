@@ -1,5 +1,7 @@
 # MDView
 
+<img src="Design/AppIcon/MDView-AppIcon-Preview.png" alt="MDView Ink Fold app icon" width="72" height="72">
+
 MDView is a fast, private, read-only Markdown viewer for macOS 26 and later. It opens local Markdown documents as a native document app, renders entirely on-device, includes Finder Quick Look previews, and never collects document or usage data.
 
 It includes CommonMark and GFM reading, tables and tasks, footnotes, front matter,
