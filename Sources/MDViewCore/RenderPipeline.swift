@@ -145,6 +145,7 @@ private struct LineRenderer {
     var modules: EnhancementModules = []
     var plainText = ""
     private var slugCounts: [String: Int] = [:]
+    private var usedSlugs: Set<String> = []
     private var footnotes: [String: String] = [:]
 
     init(request: RenderRequest) {
@@ -375,9 +376,16 @@ private struct LineRenderer {
             .replacingOccurrences(of: #"[\s-]+"#, with: "-", options: .regularExpression)
             .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
         let safe = base.isEmpty ? "section" : base
-        let count = slugCounts[safe, default: 0]
+        var count = slugCounts[safe, default: 0]
+        var candidate = count == 0 ? safe : "\(safe)-\(count)"
+        // A literal heading such as "Same-1" can occupy a duplicate's suffix.
+        while usedSlugs.contains(candidate) {
+            count += 1
+            candidate = "\(safe)-\(count)"
+        }
         slugCounts[safe] = count + 1
-        return count == 0 ? safe : "\(safe)-\(count)"
+        usedSlugs.insert(candidate)
+        return candidate
     }
 
     private func splitTableRow(_ value: String) -> [String] {

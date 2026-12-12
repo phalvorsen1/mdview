@@ -62,6 +62,40 @@ final class RenderPipelineTests: XCTestCase {
         XCTAssertEqual(result.outline.map(\.id), ["same", "same-1"])
     }
 
+    func testHeadingSlugsDoNotCollideWithGeneratedSuffixes() {
+        for source in ["# Same\n## Same\n### Same-1", "# Same-1\n## Same\n### Same"] {
+            let result = RenderPipeline().renderSynchronously(.init(source: source))
+            let ids = result.outline.map(\.id)
+            XCTAssertEqual(Set(ids).count, 3, source)
+            for (item, tag) in zip(result.outline, ["h1", "h2", "h3"]) {
+                XCTAssertTrue(result.html.contains("<\(tag) id=\"\(item.id)\">\(item.title)</\(tag)>"))
+            }
+        }
+        let result = RenderPipeline().renderSynchronously(.init(source: "# Same\n## Same-1\n### Same\n#### Same"))
+        XCTAssertEqual(result.outline.map(\.id), ["same", "same-1", "same-2", "same-3"])
+    }
+
+    func testNestedPunctuationAndNonEnglishHeadingsHaveStableTargets() {
+        let source = """
+        # Café, déjà vu!
+        ## ???
+        ### 日本語
+        #### Section-1
+        ##### ???
+        ###### Привет
+        """
+        let pipeline = RenderPipeline()
+        let result = pipeline.renderSynchronously(.init(source: source))
+        XCTAssertEqual(result.outline.map(\.id), ["cafe-deja-vu", "section", "section-1", "section-1-1", "section-2", "section-3"])
+        XCTAssertEqual(result.outline.map(\.level), [1, 2, 3, 4, 5, 6])
+        XCTAssertEqual(result.outline.map(\.line), [1, 2, 3, 4, 5, 6])
+        let themed = pipeline.renderSynchronously(.init(source: source, theme: .midnight, textScale: 1.4))
+        XCTAssertEqual(result.outline, themed.outline)
+        for item in result.outline {
+            XCTAssertTrue(result.html.contains("<h\(item.level) id=\"\(item.id)\">\(item.title)</h\(item.level)>"))
+        }
+    }
+
     func testCSSSanitization() {
         XCTAssertNotNil(HTMLSanitizer.sanitizeCustomCSS("p { color: red; }"))
         XCTAssertNil(HTMLSanitizer.sanitizeCustomCSS("@import url(https://evil.example/x.css);"))
