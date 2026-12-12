@@ -1,17 +1,16 @@
-# MDView icon source
+# MDView app icon
 
-`MDView-AppIcon-Master.png` is the unmasked 1024-point master artwork for the
-Folded Markdown identity. The asset catalog contains rasterized production
-sizes from 16 through 1024 pixels. Keep the master unmasked so macOS can apply
-the current system shape and material treatment.
+`MDView-AppIcon.svg` is the Ink Fold vector source. The flat folded-paper
+silhouette and heavy Markdown mark keep their contrast at small sizes.
 
-The visual layers are intentionally separable for a future Icon Composer pass:
+`MDView-AppIcon-Master.png` is the opaque, unmasked 1024 × 1024 render of
+the SVG. The existing macOS asset catalog uses raster sizes from 16 through
+1024 pixels. To regenerate them from the exported master:
 
-1. deep ink-to-cobalt background field;
-2. frosted warm-white folded document plane;
-3. cobalt glass M/downward ribbon;
-4. cyan specular accent.
-
-Do not add text, a baked rounded-square mask, or document-content glyphs to the
-source image. The icon should remain recognizable at Finder, Dock, Quick Look,
-and App Store sizes while letting macOS apply the current platform mask.
+```sh
+catalog=Sources/MDView/Resources/Assets.xcassets/AppIcon.appiconset
+for size in 16 32 64 128 256 512 1024; do
+  sips -z "$size" "$size" Design/AppIcon/MDView-AppIcon-Master.png \
+    --out "$catalog/AppIcon-$size.png"
+done
+```
